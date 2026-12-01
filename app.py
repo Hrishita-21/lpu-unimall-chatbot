@@ -4,9 +4,7 @@ import requests
 
 app = Flask(__name__)
 
-OLLAMA_API_KEY = os.environ.get("OLLAMA_API_KEY", "")
-OLLAMA_URL = "https://ollama.com/api/chat" if OLLAMA_API_KEY else "http://localhost:11434/api/chat"
-MODEL_NAME = "gemma4:31b" if OLLAMA_API_KEY else "llama3.2:latest"
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 
 SYSTEM_PROMPT = """You are a helpful, friendly assistant for Lovely Professional University (LPU) UniMall.
 Answer student and visitor questions concisely and accurately using these facts:
@@ -30,23 +28,34 @@ def chat():
     if not user_message:
         return jsonify({"reply": "Please enter a question."})
 
-    headers = {"Content-Type": "application/json"}
-    if OLLAMA_API_KEY:
-        headers["Authorization"] = f"Bearer {OLLAMA_API_KEY}"
-
-    payload = {
-        "model": MODEL_NAME,
-        "messages": [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": user_message},
-        ],
-        "stream": False,
-    }
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": user_message},
+    ]
 
     try:
-        response = requests.post(OLLAMA_URL, headers=headers, json=payload, timeout=60)
-        response.raise_for_status()
-        reply = response.json()["message"]["content"]
+        if GEMINI_API_KEY:
+            # Cloud deployment (Free Google AI Studio API)
+            response = requests.post(
+                "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+                headers={
+                    "Authorization": f"Bearer {GEMINI_API_KEY}",
+                    "Content-Type": "application/json",
+                },
+                json={"model": "gemini-3.5-flash-lite", "messages": messages},
+                timeout=30,
+            )
+            response.raise_for_status()
+            reply = response.json()["choices"][0]["message"]["content"]
+        else:
+            # Local VS Code testing (Local Ollama)
+            response = requests.post(
+                "http://localhost:11434/api/chat",
+                json={"model": "llama3.2:latest", "messages": messages, "stream": False},
+                timeout=60,
+            )
+            response.raise_for_status()
+            reply = response.json()["message"]["content"]
     except Exception as e:
         reply = f"Error: {str(e)}"
 
