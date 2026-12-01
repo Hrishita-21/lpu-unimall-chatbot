@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LPU UniMall Chatbot</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f6f9; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .chat-container { width: 380px; background: white; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); overflow: hidden; display: flex; flex-direction: column; }
+        .header { background: #f58220; color: white; padding: 15px; text-align: center; font-weight: bold; font-size: 18px; }
+        .chat-box { height: 350px; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+        .msg { padding: 10px 14px; border-radius: 15px; max-width: 75%; font-size: 14px; line-height: 1.4; }
+        .bot { background: #eee; color: #333; align-self: flex-start; }
+        .user { background: #f58220; color: white; align-self: flex-end; }
+        .input-area { display: flex; border-top: 1px solid #ddd; }
+        input { flex: 1; border: none; padding: 12px; font-size: 14px; outline: none; }
+        button { background: #f58220; color: white; border: none; padding: 0 20px; cursor: pointer; font-weight: bold; }
+        button:hover { background: #d96b0d; }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="header">LPU UniMall Assistant</div>
+        <div class="chat-box" id="chatBox">
+            <div class="msg bot">Hi! Ask me anything about LPU UniMall (food, shops, timings, banks, gym).</div>
+        </div>
+        <div class="input-area">
+            <input type="text" id="userInput" placeholder="Type your question..." onkeypress="if(event.key==='Enter') sendMessage()">
+            <button onclick="sendMessage()">Send</button>
+        </div>
+    </div>
+
+    <script>
+        async function sendMessage() {
+            const input = document.getElementById("userInput");
+            const text = input.value.trim();
+            if (!text) return;
+
+            appendMessage(text, "user");
+            input.value = "";
+
+            const loadingBubble = appendMessage("Thinking...", "bot");
+
+            try {
+                const response = await fetch("/chat", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ message: text })
+                });
+                const data = await response.json();
+                loadingBubble.innerText = data.reply;
+            } catch (err) {
+                loadingBubble.innerText = "Server error: Make sure 'python app.py' is running in VS Code.";
+            }
+        }
+
+        function appendMessage(text, sender) {
+            const chatBox = document.getElementById("chatBox");
+            const div = document.createElement("div");
+            div.className = "msg " + sender;
+            div.innerText = text;
+            chatBox.appendChild(div);
+            chatBox.scrollTop = chatBox.scrollHeight;
+            return div;
+        }
+    </script>
+</body>
+</html>
